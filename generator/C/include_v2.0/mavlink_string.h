@@ -142,10 +142,14 @@ typename _mav_string_ptr<D>::type mavlink_string_copy(D &&dst, const uint8_t (&f
 #define MAVLINK_STRING_LEN(field) (sizeof(field) + 0 * sizeof(struct { \
     int _mav_string_field_must_be_an_array : \
         _MAVLINK_STRING_IS_POINTER(field) ? -1 : 1; }))
+/* sizeof(__typeof__(dst)) rather than sizeof(dst): a dst declared as an
+   array parameter (char dst[51]) is a pointer, and sizeof on it warns by
+   default (-Wsizeof-array-argument) even though the pointer arm never
+   uses the size */
 #define _MAVLINK_STRING_DST_CHECK(dst, field) (0 * sizeof(struct { \
     int _mav_string_destination_too_small : \
         (!_MAVLINK_STRING_IS_POINTER(dst) && \
-         sizeof(dst) <= MAVLINK_STRING_LEN(field)) ? -1 : 1; }))
+         sizeof(__typeof__(dst)) <= MAVLINK_STRING_LEN(field)) ? -1 : 1; }))
 #else
 #define MAVLINK_STRING_LEN(field) sizeof(field)
 #define _MAVLINK_STRING_DST_CHECK(dst, field) 0
