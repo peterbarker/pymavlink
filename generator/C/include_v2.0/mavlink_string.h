@@ -25,6 +25,8 @@
       NUL-terminates it; returns dst.  When dst is an array its size is
       checked at compile time (gcc/clang C, C++11); a pointer dst (e.g.
       into the middle of a larger buffer) is the caller's responsibility.
+      In gcc/clang C a variable-length array dst does not compile; pass
+      &dst[0] to copy into one unchecked.
 
   mavlink_string(field).c_str()          (C++11 and later only)
       A NUL-terminated copy usable inside an expression.  The copy lives
@@ -56,7 +58,15 @@ char *_mavlink_string_copy(char *dst, const void *src, size_t len);
 }
 #endif
 #else
-static inline char *_mavlink_string_copy(char *dst, const void *src, size_t len)
+/* in C++ the templates below call this, so it has external linkage there:
+   each of their instantiations must call the same function in every
+   translation unit */
+#ifdef __cplusplus
+inline
+#else
+static inline
+#endif
+char *_mavlink_string_copy(char *dst, const void *src, size_t len)
 {
     memcpy(dst, src, len);
     dst[len] = '\0';
