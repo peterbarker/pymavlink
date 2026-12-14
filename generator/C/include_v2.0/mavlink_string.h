@@ -36,8 +36,8 @@
   Some char[] fields are not text (PARAM_EXT_*.param_value can hold a
   binary value): use these only on fields that hold strings.
 
-  The copy is _mavlink_string_copy(dst, src, len), static inline by
-  default.  To compile it once instead, define MAVLINK_STRING_SEPARATE
+  The copy is _mavlink_string_copy(dst, src, len), inline by default
+  (static inline in C).  To compile it once instead, define MAVLINK_STRING_SEPARATE
   wherever this file is included, and in exactly one source file also
   define MAVLINK_STRING_IMPLEMENTATION before including it (this works
   even if the file was already included there).
@@ -60,9 +60,10 @@ char *_mavlink_string_copy(char *dst, const void *src, size_t len);
 #else
 /* in C++ the templates below call this, so it has external linkage there:
    each of their instantiations must call the same function in every
-   translation unit */
+   translation unit, including one that includes this file inside an
+   extern "C" block */
 #ifdef __cplusplus
-inline
+extern "C++" inline
 #else
 static inline
 #endif
