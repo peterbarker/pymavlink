@@ -4,9 +4,11 @@
 
   Built as C, as C++, and with MAVLINK_STRING_SEPARATE (the copy compiled
   once, in test_string_helpers_sep.c).  Built with
-  -DTEST_STRING_POINTER_MUST_FAIL or -DTEST_STRING_DST_MUST_FAIL it must
-  not compile: the helpers reject a pointer where a field (an array) is
-  expected, and an array destination too small for the field.
+  -DTEST_STRING_POINTER_MUST_FAIL, -DTEST_STRING_LEN_POINTER_MUST_FAIL or
+  -DTEST_STRING_DST_MUST_FAIL it must not compile: the helpers reject a
+  pointer where a field (an array) is expected, in mavlink_string_copy()
+  and in MAVLINK_STRING_LEN() separately, and an array destination too
+  small for the field.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,6 +59,17 @@ static void test_through_pointer(const mavlink_camera_information_t *info)
 #endif
 }
 
+/*
+  a destination declared as an array parameter is a pointer: it must
+  build without warnings (-Werror; gcc and clang warn by default on
+  sizeof of an array parameter)
+ */
+static char *copy_text_to_param(char dst[MAVLINK_MSG_STATUSTEXT_FIELD_TEXT_LEN + 1],
+                                const mavlink_statustext_t *st)
+{
+    return mavlink_string_copy(dst, st->text);
+}
+
 #if defined(__cplusplus) && __cplusplus >= 201103L
 static void test_through_reference(const mavlink_camera_information_t &info)
 {
@@ -96,6 +109,9 @@ int main(void)
     CHECK(mavlink_string_copy(&text[5], st.text) == &text[5]);
     CHECK(strlen(&text[5]) == 50);
     CHECK(text[4] == 'x');
+    memset(text, 'x', sizeof(text));
+    CHECK(copy_text_to_param(text, &st) == text);
+    CHECK(strlen(text) == 50);
 
     // a short text: the copy stops being interesting at the field's NUL
     memcpy(st.text, "hi", 3);
@@ -114,6 +130,11 @@ int main(void)
         const char *p = st.text;
         char bad[64];
         mavlink_string_copy(bad, p);
+    }
+#endif
+#ifdef TEST_STRING_LEN_POINTER_MUST_FAIL
+    {
+        const char *p = st.text;
         (void)MAVLINK_STRING_LEN(p);
     }
 #endif

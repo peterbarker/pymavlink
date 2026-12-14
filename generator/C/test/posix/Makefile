@@ -25,7 +25,7 @@ valgrindprogs: testmav2.0_${TESTPROTOCOL} testmav1.0_${TESTPROTOCOL}
 	valgrind -q ./testmav1.0_${TESTPROTOCOL}
 
 clean:
-	rm -rf *.o *~ testmav1.0* testmav2.0* sha256_test test_issues test_diagnostics test_diagnostics_be test_testsuite_diagnostics test_string_helpers_c99 test_string_helpers_c11 test_string_helpers_cxx11 test_string_helpers_sep_c test_string_helpers_sep test_string_helpers_neg_c.log test_string_helpers_neg_cxx.log test_string_helpers_neg_dst_c.log test_string_helpers_neg_dst_cxx.log
+	rm -rf *.o *~ testmav1.0* testmav2.0* sha256_test test_issues test_diagnostics test_diagnostics_be test_testsuite_diagnostics test_string_helpers_c99 test_string_helpers_c11 test_string_helpers_cxx11 test_string_helpers_sep_c test_string_helpers_sep test_string_helpers_neg_c.log test_string_helpers_neg_cxx.log test_string_helpers_neg_len_c.log test_string_helpers_neg_len_cxx.log test_string_helpers_neg_dst_c.log test_string_helpers_neg_dst_cxx.log
 
 testmav1.0_${TESTPROTOCOL}: testmav.c $(COMMON)
 	$(CC) $(CFLAGS) -I../../include_v1.0 -I../../include_v1.0/${TESTPROTOCOL} -o $@ testmav.c
@@ -103,7 +103,11 @@ test_string_helpers: test_string_helpers.c test_string_helpers_sep.c
 	! LC_ALL=C $(CC) $(STRING_HELPERS_FLAGS) -std=c11 -DTEST_STRING_POINTER_MUST_FAIL -c -o /dev/null test_string_helpers.c > $@_neg_c.log 2>&1
 	grep -q _mav_string_field_must_be_an_array $@_neg_c.log
 	! LC_ALL=C $(CXX) $(STRING_HELPERS_FLAGS) -x c++ -std=c++11 -DTEST_STRING_POINTER_MUST_FAIL -c -o /dev/null test_string_helpers.c > $@_neg_cxx.log 2>&1
-	grep -q "no matching function for call to '_mav_string_len" $@_neg_cxx.log
+	grep -q "no matching function for call to 'mavlink_string_copy" $@_neg_cxx.log
+	! LC_ALL=C $(CC) $(STRING_HELPERS_FLAGS) -std=c11 -DTEST_STRING_LEN_POINTER_MUST_FAIL -c -o /dev/null test_string_helpers.c > $@_neg_len_c.log 2>&1
+	grep -q _mav_string_field_must_be_an_array $@_neg_len_c.log
+	! LC_ALL=C $(CXX) $(STRING_HELPERS_FLAGS) -x c++ -std=c++11 -DTEST_STRING_LEN_POINTER_MUST_FAIL -c -o /dev/null test_string_helpers.c > $@_neg_len_cxx.log 2>&1
+	grep -q "no matching function for call to '_mav_string_len" $@_neg_len_cxx.log
 	! LC_ALL=C $(CC) $(STRING_HELPERS_FLAGS) -std=c11 -DTEST_STRING_DST_MUST_FAIL -c -o /dev/null test_string_helpers.c > $@_neg_dst_c.log 2>&1
 	grep -q _mav_string_destination_too_small $@_neg_dst_c.log
 	! LC_ALL=C $(CXX) $(STRING_HELPERS_FLAGS) -x c++ -std=c++11 -DTEST_STRING_DST_MUST_FAIL -c -o /dev/null test_string_helpers.c > $@_neg_dst_cxx.log 2>&1
